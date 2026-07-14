@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>停车快速进出</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card-bg: #ffffff;
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-hint: #aeaeb2;
+    --border: #d2d2d7;
+    --border-light: #e5e5ea;
+    --green-bg: #e8f5e9;
+    --green-text: #2e7d32;
+    --green-border: #a5d6a7;
+    --green-hover: #c8e6c9;
+    --blue-bg: #e3f2fd;
+    --blue-text: #1565c0;
+    --blue-border: #90caf9;
+    --blue-hover: #bbdefb;
+    --amber-bg: #fff8e1;
+    --amber-text: #e65100;
+    --amber-border: #ffe082;
+    --toast-bg: #323232;
+    --toast-text: #ffffff;
+    --danger-bg: #ffebee;
+    --danger-text: #c62828;
+    --danger-border: #ef9a9a;
+    --radius-sm: 10px;
+    --radius: 14px;
+    --radius-lg: 18px;
+    --transition: 0.2s ease;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .main-view {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  .container { width: 100%; max-width: 480px; }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    padding: 24px 20px 20px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-light);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .title-group { display: flex; flex-direction: column; }
+
+  .title { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  .btn-settings {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-light);
+    background: var(--card-bg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .btn-settings:hover { background: var(--bg); border-color: var(--border); }
+  .btn-settings:active { transform: scale(0.95); }
+  .btn-settings svg { width: 20px; height: 20px; transition: transform 0.3s ease; }
+  .btn-settings.open svg { transform: rotate(90deg); }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .btn-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 18px 12px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    transition: all var(--transition);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .btn-action:active { transform: scale(0.97); }
+  .btn-action svg { width: 28px; height: 28px; }
+  .btn-entry { background: var(--green-bg); color: var(--green-text); border-color: var(--green-border); }
+  .btn-entry:hover { background: var(--green-hover); }
+  .btn-exit { background: var(--blue-bg); color: var(--blue-text); border-color: var(--blue-border); }
+  .btn-exit:hover { background: var(--blue-hover); }
+
+  .btn-entry .badge {
+    background: var(--green-text);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .btn-exit .badge {
+    background: var(--blue-text);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .divider { height: 1px; background: var(--border-light); margin: 0 0 14px 0; }
+
+  .config-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+
+  .config-item { display: flex; flex-direction: column; gap: 2px; }
+
+  .config-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+  }
+
+  .config-value { font-size: 13px; color: var(--text); font-weight: 500; word-break: break-all; }
+  .config-value.empty { color: var(--text-hint); font-weight: 400; font-style: italic; }
+  .config-url {
+    font-size: 12px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+
+  .settings-panel {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.35s ease, opacity 0.25s ease, margin-bottom 0.25s ease;
+    margin-bottom: 0;
+  }
+  .settings-panel.open { max-height: 600px; opacity: 1; margin-bottom: 12px; }
+
+  .settings-inner {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    border: 1px solid var(--border-light);
+  }
+
+  .settings-title { font-size: 16px; font-weight: 600; margin-bottom: 18px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group:last-of-type { margin-bottom: 18px; }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    transition: all var(--transition);
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .form-input:focus {
+    border-color: #007aff;
+    background: var(--card-bg);
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+  }
+  .form-input::placeholder { color: var(--text-hint); }
+
+  .btn-save {
+    width: 100%;
+    height: 44px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: #007aff;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .btn-save:hover { background: #0062cc; }
+  .btn-save:active { transform: scale(0.98); background: #0055aa; }
+
+  .btn-reset {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--danger-text);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all var(--transition);
+  }
+  .btn-reset:hover { background: var(--danger-bg); }
+
+  .bookmarklet-card {
+    background: var(--amber-bg);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    border: 1px solid var(--amber-border);
+    margin-bottom: 12px;
+  }
+
+  .bookmarklet-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--amber-text);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bookmarklet-title svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .bookmarklet-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .bookmarklet-desc kbd {
+    display: inline-block;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .bookmarklet-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .bm-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--card-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber-text);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: grab;
+    transition: all var(--transition);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .bm-link:hover {
+    background: #fff;
+    border-color: var(--amber-text);
+    transform: translateY(-1px);
+  }
+  .bm-link:active { cursor: grabbing; transform: scale(0.97); }
+  .bm-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .bm-link.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+  }
+  .step-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--amber-text);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .step-arrow { color: var(--text-hint); flex-shrink: 0; }
+
+  .hint-box {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .hint-icon { flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px; color: var(--text-hint); }
+  .hint-text { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+  .hint-text kbd {
+    display: inline-block;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  .status-dot.ready { background: #34c759; }
+  .status-dot.missing { background: #ff9500; }
+
+  .toast {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--toast-bg);
+    color: var(--toast-text);
+    padding: 12px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    pointer-events: none;
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="main-view">
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="title-group">
+          <h1 class="title">停车快速进出</h1>
+          <p class="subtitle">配置一次，一键进出</p>
+        </div>
+        <button class="btn-settings" id="btnSettings" title="配置设置" aria-label="打开设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="actions">
+        <button class="btn-action btn-entry" id="btnEntry">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="10 21 4 21 4 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="4" y1="21" x2="11" y2="14"/>
+          </svg>
+          <span>打开进场页</span>
+          <span class="badge">新窗口</span>
+        </button>
+        <button class="btn-action btn-exit" id="btnExit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="10 21 4 21 4 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="4" y1="21" x2="11" y2="14"/>
+          </svg>
+          <span>打开出场页</span>
+          <span class="badge">新窗口</span>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="config-summary">
+        <div class="config-item">
+          <span class="config-label">手机号</span>
+          <span class="config-value" id="summaryPhone">未设置</span>
+        </div>
+        <div class="config-item">
+          <span class="config-label">车牌号</span>
+          <span class="config-value" id="summaryPlate">未设置</span>
+        </div>
+        <div class="config-item">
+          <span class="config-label"><span class="status-dot" id="dotEntry"></span>进场网址</span>
+          <span class="config-url" id="summaryEntryUrl" title="">未设置</span>
+        </div>
+        <div class="config-item">
+          <span class="config-label"><span class="status-dot" id="dotExit"></span>出场网址</span>
+          <span class="config-url" id="summaryExitUrl" title="">未设置</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-inner">
+        <h2 class="settings-title">配置设置</h2>
+        <div class="form-group">
+          <label class="form-label" for="entryUrl">进场网址</label>
+          <input type="url" class="form-input" id="entryUrl" placeholder="https://parking.example.com/in" autocomplete="url">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="exitUrl">出场网址</label>
+          <input type="url" class="form-input" id="exitUrl" placeholder="https://parking.example.com/out" autocomplete="url">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">常用手机号</label>
+          <input type="tel" class="form-input" id="phone" placeholder="13812345678" autocomplete="tel">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="plate">常用车牌号</label>
+          <input type="text" class="form-input" id="plate" placeholder="湘AC31W2" autocomplete="off">
+        </div>
+        <button class="btn-save" id="btnSave">保存配置</button>
+        <button class="btn-reset" id="btnReset">重置全部配置</button>
+      </div>
+    </div>
+
+    <div class="bookmarklet-card" id="bookmarkletCard">
+      <div class="bookmarklet-title">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <path d="M5 2h14a1 1 0 0 1 1 1v19.143a.5.5 0 0 1-.766.424L12 18.03l-7.234 4.537A.5.5 0 0 1 4 22.143V3a1 1 0 0 1 1-1z"/>
+        </svg>
+        一键填表书签
+      </div>
+
+      <div class="steps">
+        <span class="step-num">1</span> 拖拽下方书签到收藏夹栏
+        <span class="step-arrow">&rarr;</span>
+        <span class="step-num">2</span> 点击上方按钮打开停车场页面
+        <span class="step-arrow">&rarr;</span>
+        <span class="step-num">3</span> 点击书签自动填表
+      </div>
+
+      <div class="bookmarklet-links">
+        <a class="bm-link" id="bmEntry" href="javascript:void(0)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M5 2h14a1 1 0 0 1 1 1v19.143a.5.5 0 0 1-.766.424L12 18.03l-7.234 4.537A.5.5 0 0 1 4 22.143V3a1 1 0 0 1 1-1z"/>
+          </svg>
+          进场填手机号
+        </a>
+        <a class="bm-link" id="bmExit" href="javascript:void(0)">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path d="M5 2h14a1 1 0 0 1 1 1v19.143a.5.5 0 0 1-.766.424L12 18.03l-7.234 4.537A.5.5 0 0 1 4 22.143V3a1 1 0 0 1 1-1z"/>
+          </svg>
+          出场填车牌号
+        </a>
+      </div>
+
+      <p class="bookmarklet-desc" style="margin-top: 14px; margin-bottom: 0;">
+        如果收藏夹栏没显示，在浏览器按 <kbd>Ctrl+Shift+B</kbd> 打开。<br>
+        手机上可长按书签链接 &rarr; 添加到书签，在停车场页面打开书签即可。
+      </p>
+    </div>
+
+    <div class="hint-box">
+      <svg class="hint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="16" x2="12" y2="12"/>
+        <line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <div class="hint-text">
+        书签工具会智能查找页面中的输入框并自动填入。<br>
+        支持单输入框、分体输入框（省份+剩余字符分开）等多种形式。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'parking_quick_config';
+
+  var $ = function(id) { return document.getElementById(id); };
+
+  var config = loadConfig();
+
+  function loadConfig() {
+    try { var raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+    return { entryUrl: '', exitUrl: '', phone: '', plate: '' };
+  }
+
+  function saveConfig(cfg) { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); config = cfg; }
+
+  function updateSummary() {
+    var phoneVal = config.phone || '';
+    var plateVal = config.plate || '';
+    var entryVal = config.entryUrl || '';
+    var exitVal  = config.exitUrl || '';
+
+    var phoneDisplay = phoneVal;
+    if (phoneVal.length === 11) {
+      phoneDisplay = phoneVal.substr(0, 3) + '****' + phoneVal.substr(7);
+    } else if (phoneVal.length > 3) {
+      phoneDisplay = phoneVal.substr(0, 3) + '****' + phoneVal.substr(-2);
+    }
+
+    function setVal(el, val, cls) {
+      el.textContent = val || '未设置';
+      el.className = cls;
+      if (!val) el.classList.add('empty');
+    }
+
+    setVal($('summaryPhone'), phoneDisplay, 'config-value');
+    setVal($('summaryPlate'), plateVal, 'config-value');
+    setVal($('summaryEntryUrl'), entryVal, 'config-url');
+    setVal($('summaryExitUrl'), exitVal, 'config-url');
+    $('summaryEntryUrl').title = entryVal;
+    $('summaryExitUrl').title = exitVal;
+    $('dotEntry').className = 'status-dot ' + (entryVal ? 'ready' : 'missing');
+    $('dotExit').className  = 'status-dot ' + (exitVal  ? 'ready' : 'missing');
+
+    updateBookmarklets();
+  }
+
+  function getVisibleInputs() {
+    var all = document.querySelectorAll('input');
+    var vis = [];
+    for (var i = 0; i < all.length; i++) {
+      var t = (all[i].type || '').toLowerCase();
+      if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'checkbox' || t === 'radio' || t === 'file') continue;
+      if (all[i].offsetParent === null) continue;
+      vis.push(all[i]);
+    }
+    return vis;
+  }
+
+  function findSplitPlateInputs() {
+    var vis = getVisibleInputs();
+    if (vis.length < 2) return null;
+
+    // 策略 1：通过 maxlength="1" 找到省份输入框
+    for (var i = 0; i < vis.length; i++) {
+      var ml = vis[i].maxLength;
+      if (ml === 1 || vis[i].getAttribute('maxlength') === '1') {
+        // 找下一个相邻的可见输入框
+        for (var j = 0; j < vis.length; j++) {
+          if (j === i) continue;
+          var a = vis[i].getBoundingClientRect();
+          var b = vis[j].getBoundingClientRect();
+          // 在右侧或下方
+          if (b.left > a.left - 5 && b.top < a.bottom + 30 && b.top > a.top - 30) {
+            return { province: vis[i], main: vis[j] };
+          }
+        }
+      }
+    }
+
+    // 策略 2：找最窄的那个 + 它后面最宽的那个
+    var narrowest = null, widest = null;
+    var narrowW = 99999, widestW = 0;
+    for (var k = 0; k < vis.length; k++) {
+      var r = vis[k].getBoundingClientRect();
+      if (r.width === 0) continue;
+      if (r.width < narrowW) { narrowW = r.width; narrowest = vis[k]; }
+      if (r.width > widestW)  { widestW  = r.width; widest  = vis[k]; }
+    }
+    if (narrowest && widest && narrowest !== widest && narrowW < 100 && widestW > narrowW * 2) {
+      var na = narrowest.getBoundingClientRect();
+      var wa = widest.getBoundingClientRect();
+      if (wa.left > na.left - 5 && Math.abs(wa.top - na.top) < 50) {
+        return { province: narrowest, main: widest };
+      }
+    }
+
+    return null;
+  }
+
+  function buildBookmarklet(value, type) {
+    var escaped = JSON.stringify(value);
+    var code = '(function(){' +
+      'var v=' + escaped + ';' +
+      'var done=false;' +
+      (type === 'plate' ?
+        // 策略 0：特殊结构 .right-input（省份+字母选择器+后5位）
+        'var rInp=document.querySelector("input.right-input");' +
+        'if(!rInp)rInp=document.querySelector(".right input[type=text]");' +
+        'if(!rInp)rInp=document.querySelector(".wrap-number input[type=text]");' +
+        'if(rInp&&rInp.offsetParent!==null){' +
+          'var wrapEl=rInp.closest(".wrap-number")||rInp.parentElement;' +
+          'var items=wrapEl?wrapEl.querySelectorAll(".item"):[];' +
+          'rInp.focus();' +
+          'rInp.value=v.substring(2);' +
+          'rInp.dispatchEvent(new Event("input",{bubbles:true}));' +
+          'rInp.dispatchEvent(new Event("change",{bubbles:true}));' +
+          'setTimeout(function(){rInp.blur();document.activeElement.blur()},150);' +
+          'if(items.length>=2&&items[1]){' +
+            'items[1].click();' +
+            'setTimeout(function(){' +
+              'var pick=document.querySelector(".van-picker-column__item--selected,[class*=picker-column__item--selected]");' +
+              'if(pick)pick.click();' +
+              'else{' +
+                'var lis=document.querySelectorAll(".van-picker-column li,.van-picker-column__item,[class*=picker] li,[class*=picker] [class*=item]");' +
+                'for(var x=0;x<lis.length;x++){if((lis[x].textContent||"").trim()==="A"){lis[x].click();break}}' +
+              '}' +
+              'setTimeout(function(){' +
+                'var btns=document.querySelectorAll("button, [role=button], .btn, [class*=submit], [class*=confirm]");' +
+                'for(var y=0;y<btns.length;y++){' +
+                  'var t=(btns[y].textContent||"").trim();' +
+                  'if(t==="完成"||t==="确定"||t==="查询"||t==="确认"){btns[y].click();break}' +
+                '}' +
+              '},400);' +
+            '},500);' +
+          '}' +
+          'done=true;' +
+        '}' +
+        // 1. 找分体输入框
+        'function visF(){' +
+          'var all=document.querySelectorAll("input");' +
+          'var r=[];' +
+          'for(var i=0;i<all.length;i++){' +
+            'var t=(all[i].type||"").toLowerCase();' +
+            'if(t==="hidden"||t==="submit"||t==="button"||t==="checkbox"||t==="radio"||t==="file")continue;' +
+            'if(all[i].offsetParent===null)continue;' +
+            'r.push(all[i]);' +
+          '}' +
+          'return r;' +
+        '}' +
+        // 策略 1：maxlength=1
+        'var vis=visF();' +
+        'for(var i=0;i<vis.length;i++){' +
+          'var ml=vis[i].maxLength;' +
+          'if(ml===1||vis[i].getAttribute("maxlength")==="1"){' +
+            'for(var j=0;j<vis.length;j++){' +
+              'if(j===i)continue;' +
+              'var a=vis[i].getBoundingClientRect();' +
+              'var b=vis[j].getBoundingClientRect();' +
+              'if(b.left>a.left-5&&b.top<a.bottom+30&&b.top>a.top-30){' +
+                'vis[i].focus();vis[i].value=v.charAt(0);' +
+                'vis[i].dispatchEvent(new Event("input",{bubbles:true}));' +
+                'vis[i].dispatchEvent(new Event("change",{bubbles:true}));' +
+                'vis[i].blur();' +
+                'vis[j].focus();vis[j].value=v.substring(1);' +
+                'vis[j].dispatchEvent(new Event("input",{bubbles:true}));' +
+                'vis[j].dispatchEvent(new Event("change",{bubbles:true}));' +
+                'setTimeout(function(){vis[j].blur();document.activeElement.blur()},150);' +
+                'done=true;break;' +
+              '}' +
+            '}' +
+            'if(done)break;' +
+          '}' +
+        '}' +
+        // 策略 2：最窄+最宽
+        'if(!done){' +
+          'var vis2=visF();' +
+          'var n=null,w=null,nw=99999,ww=0;' +
+          'for(var k=0;k<vis2.length;k++){' +
+            'var r=vis2[k].getBoundingClientRect();' +
+            'if(r.width===0)continue;' +
+            'if(r.width<nw){nw=r.width;n=vis2[k]}' +
+            'if(r.width>ww){ww=r.width;w=vis2[k]}' +
+          '}' +
+          'if(n&&w&&n!==w&&nw<100&&ww>nw*2){' +
+            'var na=n.getBoundingClientRect();' +
+            'var wa=w.getBoundingClientRect();' +
+            'if(wa.left>na.left-5&&Math.abs(wa.top-na.top)<50){' +
+              'n.focus();n.value=v.charAt(0);' +
+              'n.dispatchEvent(new Event("input",{bubbles:true}));' +
+              'n.dispatchEvent(new Event("change",{bubbles:true}));' +
+              'n.blur();' +
+              'w.focus();w.value=v.substring(1);' +
+              'w.dispatchEvent(new Event("input",{bubbles:true}));' +
+              'w.dispatchEvent(new Event("change",{bubbles:true}));' +
+              'setTimeout(function(){w.blur();document.activeElement.blur()},150);' +
+              'done=true;' +
+            '}' +
+          '}' +
+        '}' +
+      '' : '') +
+      // 3. 单一输入框回退
+      'if(!done){' +
+        'var sel=[' +
+          (type === 'phone' ?
+            '"input[type=tel]","input[name*=phone i]","input[name*=mobile i]","input[name*=tel i]","input[id*=phone i]","input[id*=mobile i]","input[id*=tel i]","input[placeholder*=手机]","input[placeholder*=电话]","input[placeholder*=phone i]","input[placeholder*=tel i]","input[placeholder*=mobile i]","input[autocomplete*=tel i]"'
+          :
+            '"input[name*=plate i]","input[name*=car i]","input[name*=chepai i]","input[name*=cph i]","input[id*=plate i]","input[id*=car i]","input[placeholder*=车牌]","input[placeholder*=plate i]","input[placeholder*=car i]","input[placeholder*=车]"'
+          ) +
+        '];' +
+        'var inp=null;' +
+        'for(var i=0;i<sel.length;i++){' +
+          'var els=document.querySelectorAll(sel[i]);' +
+          'for(var j=0;j<els.length;j++){' +
+            'if(els[j].offsetParent!==null&&els[j].type!=="hidden"){inp=els[j];break;}' +
+          '}' +
+          'if(inp)break;' +
+        '}' +
+        'if(!inp){var vv=visF();if(vv.length>0)inp=vv[0]}' +
+        'if(inp){' +
+          'inp.focus();inp.value=v;' +
+          'inp.dispatchEvent(new Event("input",{bubbles:true}));' +
+          'inp.dispatchEvent(new Event("change",{bubbles:true}));' +
+          'setTimeout(function(){inp.blur();document.activeElement.blur()},150);' +
+        '}else{alert("\u672a\u627e\u5230\u8f93\u5165\u6846")}' +
+      '}' +
+    '})()';
+    return 'javascript:' + encodeURIComponent(code);
+  }
+
+  function updateBookmarklets() {
+    var bmEntry = $('bmEntry');
+    var bmExit  = $('bmExit');
+
+    if (config.phone) {
+      bmEntry.href = buildBookmarklet(config.phone, 'phone');
+      bmEntry.classList.remove('disabled');
+    } else {
+      bmEntry.href = 'javascript:void(0)';
+      bmEntry.classList.add('disabled');
+    }
+
+    if (config.plate) {
+      bmExit.href = buildBookmarklet(config.plate, 'plate');
+      bmExit.classList.remove('disabled');
+    } else {
+      bmExit.href = 'javascript:void(0)';
+      bmExit.classList.add('disabled');
+    }
+  }
+
+  function showToast(msg) {
+    var toast = $('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function() { toast.classList.remove('show'); }, 2000);
+  }
+
+  function copyText(text) {
+    if (!text) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok ? Promise.resolve() : Promise.reject();
+  }
+
+  function openUrl(url, copyVal, copyLabel) {
+    if (!url) { showToast('请先在设置中配置网址'); return; }
+    copyText(copyVal).then(function() {
+      showToast(copyLabel + '已复制，在新页面点书签自动填表');
+    }).catch(function() {
+      showToast('复制失败');
+    });
+    setTimeout(function() {
+      var w = window.open(url, '_blank');
+      if (!w) showToast('请允许弹出窗口后重试');
+    }, 400);
+  }
+
+  $('btnEntry').addEventListener('click', function() {
+    openUrl(config.entryUrl, config.phone, '手机号');
+  });
+
+  $('btnExit').addEventListener('click', function() {
+    openUrl(config.exitUrl, config.plate, '车牌号');
+  });
+
+  $('btnSettings').addEventListener('click', function() {
+    var panel = $('settingsPanel');
+    var isOpen = panel.classList.toggle('open');
+    $('btnSettings').classList.toggle('open', isOpen);
+    if (isOpen) {
+      $('entryUrl').value = config.entryUrl || '';
+      $('exitUrl').value = config.exitUrl || '';
+      $('phone').value = config.phone || '';
+      $('plate').value = config.plate || '';
+    }
+  });
+
+  $('btnSave').addEventListener('click', function() {
+    config = {
+      entryUrl: $('entryUrl').value.trim(),
+      exitUrl: $('exitUrl').value.trim(),
+      phone: $('phone').value.trim(),
+      plate: $('plate').value.trim()
+    };
+    saveConfig(config);
+    updateSummary();
+    showToast('配置已保存，书签已更新');
+    $('settingsPanel').classList.remove('open');
+    $('btnSettings').classList.remove('open');
+  });
+
+  $('btnReset').addEventListener('click', function() {
+    if (confirm('确定要重置所有配置吗？此操作不可撤销。')) {
+      localStorage.removeItem(STORAGE_KEY);
+      config = { entryUrl: '', exitUrl: '', phone: '', plate: '' };
+      updateSummary();
+      showToast('配置已重置');
+      $('settingsPanel').classList.remove('open');
+      $('btnSettings').classList.remove('open');
+    }
+  });
+
+  [$('entryUrl'), $('exitUrl'), $('phone'), $('plate')].forEach(function(el) {
+    el.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') $('btnSave').click();
+    });
+  });
+
+  $('bmEntry').addEventListener('click', function(e) {
+    if (!config.phone) { e.preventDefault(); showToast('请先配置手机号'); return; }
+    showToast('已复制书签代码，请拖拽到收藏夹栏');
+  });
+
+  $('bmExit').addEventListener('click', function(e) {
+    if (!config.plate) { e.preventDefault(); showToast('请先配置车牌号'); return; }
+    showToast('已复制书签代码，请拖拽到收藏夹栏');
+  });
+
+  updateSummary();
+  if (!config.entryUrl && !config.exitUrl && !config.phone && !config.plate) {
+    setTimeout(function() {
+      $('settingsPanel').classList.add('open');
+      $('btnSettings').classList.add('open');
+    }, 500);
+  }
+})();
+</script>
+
+</body>
+</html>
